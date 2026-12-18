@@ -1,3 +1,4 @@
+# schedule re-registered by the Chief of Staff 12/18 after the repo went public; no logic change
 name: probe
 on:
   schedule:
