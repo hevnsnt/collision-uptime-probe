@@ -1,0 +1,43 @@
+name: probe
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      force_fail:
+        description: Add failure forced_failure_test (alert test)
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run check and publish status.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force_fail }}
+        run: |
+          set -u
+          prev=""
+          if git fetch --depth=1 origin status 2>/dev/null; then
+            prev=$(git show FETCH_HEAD:status.json 2>/dev/null | jq -r '(.soft_state // []) | join(",")' 2>/dev/null || true)
+          fi
+          export CP_PREV_SOFT="$prev"
+          export CP_RUN_ID="${{ github.run_id }}"
+          export CP_RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          [ "$FORCE" = "true" ] && export CP_FORCE_FAIL=1
+          ./cp_external_check.sh > /tmp/status.json || true
+          jq -e . /tmp/status.json   # real crash if no valid JSON
+          cat /tmp/status.json
+          d=$(mktemp -d); cp /tmp/status.json "$d/status.json"; cd "$d"
+          git init -q -b status
+          git config user.name "probe-bot"; git config user.email "probe-bot@users.noreply.github.com"
+          git add status.json; git commit -qm "status $(jq -r .ts status.json)"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" status
