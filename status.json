@@ -1,0 +1,1 @@
+{"ts":"2027-01-02T18:22:29Z","status":"FAIL","site":"200","active_workers":0,"dps_per_second":0,"workers_api_count":0,"failures":["workers_zero","share_rate_zero"],"soft_state":["workers_zero","share_rate_zero"],"run_id":"53338585816","run_url":"https://github.com/hevnsnt/collision-uptime-probe/actions/runs/53338585816"}
